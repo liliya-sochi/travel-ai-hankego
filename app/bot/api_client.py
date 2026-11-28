@@ -31,6 +31,8 @@ HttpMethod = Literal[
     "DELETE",
 ]
 
+MAX_BACKEND_ERROR_MESSAGE_LENGTH = 1_000
+
 
 class BackendError(Exception):
     """
@@ -102,7 +104,12 @@ async def _request_backend(
                 detail = error_data.get("detail")
 
                 if isinstance(detail, str):
-                    error_message = detail
+                    normalized_detail = detail.strip()
+                    if (
+                        normalized_detail
+                        and len(normalized_detail) <= MAX_BACKEND_ERROR_MESSAGE_LENGTH
+                    ):
+                        error_message = normalized_detail
 
         except ValueError:
             pass

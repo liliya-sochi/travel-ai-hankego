@@ -419,6 +419,10 @@ a matching page identity plus the existing type, distance and ranking checks.
 
 ### Telegram Bot
 
+Backend error details are shown only when they are non-empty strings of at most
+1,000 characters after trimming. Empty, oversized, non-string and non-JSON error
+responses use the operation's existing fallback message.
+
 - natural-language trip planning without a mandatory command;
 - multi-message collection of trip preferences;
 - automatic follow-up questions for missing required fields;
