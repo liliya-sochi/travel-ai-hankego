@@ -472,3 +472,61 @@ def test_monitor_reads_container_stderr(monitor_environment: dict[str, str]) -> 
     assert result.returncode == 1
     report_path = Path(monitor_environment["STATE_DIRECTORY"]) / "ai-report.json"
     assert json.loads(report_path.read_text())["api"]["trip-plan"]["server_errors"] == 5
+
+
+@pytest.mark.parametrize("event_name", ["LLM call", "LLM retry"])
+def test_deep_json_does_not_abort_remaining_monitoring_events(event_name: str) -> None:
+    """Чрезмерная вложенность считается повреждением, остальные записи сохраняются."""
+    payload = (
+        '{"private":"' + PRIVATE + '","nested":' + "[" * 10000 + "0" + "]" * 10000 + "}"
+    )
+    report = summarize(
+        [call_line(), log_line(f"{event_name} | {payload}"), call_line(), http_line()],
+        now=NOW,
+    )
+    assert report["input"] == {"lines": 4, "invalid_events": 1}
+    assert report["llm"]["calls"] == 2
+    assert report["llm"]["usage"]["known_total_tokens"] == 60
+    assert report["api"]["trip-plan"]["requests"] == 1
+    assert report["scheduled_retries"] == {}
+    assert report["check"]["status"] == "invalid_input"
+    assert PRIVATE not in json.dumps(report)
+
+
+@pytest.mark.parametrize("event_name", ["LLM call", "LLM retry"])
+def test_deep_json_outside_window_is_ignored(event_name: str) -> None:
+    """Старые повреждённые события не влияют на текущую сводку."""
+    payload = "[" * 10000 + "0" + "]" * 10000
+    report = summarize(
+        [
+            log_line(f"{event_name} | {payload}", at=NOW - timedelta(minutes=31)),
+            call_line(),
+        ],
+        now=NOW,
+    )
+    assert report["input"]["invalid_events"] == 0
+    assert report["llm"]["calls"] == 1
+
+
+@pytest.mark.parametrize("event_name", ["LLM call", "LLM retry"])
+def test_cli_deep_json_returns_report_instead_of_traceback(event_name: str) -> None:
+    """CLI выдаёт JSON и код 2 без traceback или исходного содержимого."""
+    now = datetime.now(UTC)
+    payload = (
+        '{"private":"' + PRIVATE + '","nested":' + "[" * 10000 + "0" + "]" * 10000 + "}"
+    )
+    result = subprocess.run(
+        [sys.executable, "scripts/report_production.py", "--check"],
+        cwd=PROJECT_ROOT,
+        input=log_line(f"{event_name} | {payload}", at=now) + http_line(at=now),
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 2
+    report = json.loads(result.stdout)
+    assert report["input"]["invalid_events"] == 1
+    assert report["check"]["status"] == "invalid_input"
+    assert report["api"]["trip-plan"]["requests"] == 1
+    assert result.stderr == ""
+    assert PRIVATE not in result.stdout

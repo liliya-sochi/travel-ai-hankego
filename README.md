@@ -831,6 +831,10 @@ report using only Python's standard library (host Python 3.10+). It does not loa
 or access application databases. It accepts ordinary application lines and Docker
 Compose prefixes; Uvicorn access logs are ignored to prevent double counting.
 Application timestamps are interpreted as UTC, as in the production containers.
+Malformed or excessively nested event JSON is counted in `input.invalid_events`;
+remaining records are still processed. The report marks `invalid_input` and the
+CLI exits with code 2 without exporting the offending payload or a traceback.
+Events outside the selected time window are ignored before JSON parsing.
 
 Read a fresh 30-minute window manually on the VPS:
 
