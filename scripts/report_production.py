@@ -244,7 +244,7 @@ def summarize(
                 duration = non_negative_number(float(http["duration"]))
                 requests[operation].statuses[status] += 1
                 requests[operation].durations.append(duration)
-        except (ValueError, TypeError, OverflowError):
+        except (ValueError, TypeError, OverflowError, RecursionError):
             invalid_events += 1
 
     api = {operation: stats.report() for operation, stats in requests.items()}
