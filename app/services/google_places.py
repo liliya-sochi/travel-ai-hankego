@@ -421,7 +421,14 @@ def format_google_opening_hours(
     segments: list[str] = []
 
     for day in (1, 2, 3, 4, 5, 6, 0):
-        intervals = sorted(set(intervals_by_day[day]))
+        intervals: list[tuple[int, int]] = []
+        # Объединяем только непрерывную работу в пределах конкретного дня.
+        for start, end in sorted(set(intervals_by_day[day])):
+            if intervals and start <= intervals[-1][1]:
+                previous_start, previous_end = intervals[-1]
+                intervals[-1] = (previous_start, max(previous_end, end))
+            else:
+                intervals.append((start, end))
 
         if not intervals:
             continue
