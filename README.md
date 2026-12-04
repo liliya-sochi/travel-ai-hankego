@@ -359,6 +359,9 @@ a matching page identity plus the existing type, distance and ranking checks.
 - Geoapify Place Details discards malformed optional website URLs, including
   invalid IPv6 brackets, missing hosts and invalid ports, while retaining
   opening hours and the original candidate ID;
+- malformed Geoapify JSON, invalid text encoding and excessive JSON nesting
+  produce the existing safe travel-data service error without exposing the response
+  body; covered with HTTP transport tests for geocoding and place details;
 - Geoapify geocoding for destination resolution;
 - Geoapify Places API for nearby sights, museums, restaurants, parks, and entertainment;
 - deterministic mapping of user interests to place categories;
