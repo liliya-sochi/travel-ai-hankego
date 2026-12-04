@@ -244,7 +244,7 @@ class GeoapifyClient:
         try:
             response_data = response.json()
 
-        except json.JSONDecodeError as error:
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as error:
             raise GeoapifyServiceError(
                 "Сервис туристических данных вернул некорректный ответ."
             ) from error
