@@ -117,6 +117,9 @@ def split_text(
     Разделяет длинный текст на сообщения Telegram.
     """
 
+    if max_length <= 0:
+        raise ValueError("Message length limit must be positive.")
+
     if len(text) <= max_length:
         return [text]
 
@@ -125,16 +128,22 @@ def split_text(
     current_length = 0
 
     for line in text.splitlines():
-        line_length = len(line) + 1
+        # Слишком длинную строку делим, не теряя ни одного символа.
+        for offset in range(0, max(1, len(line)), max_length):
+            fragment = line[offset : offset + max_length]
+            separator_length = 1 if current_part else 0
 
-        if current_part and current_length + line_length > max_length:
-            parts.append("\n".join(current_part))
+            if (
+                current_part
+                and current_length + separator_length + len(fragment) > max_length
+            ):
+                parts.append("\n".join(current_part))
+                current_part = []
+                current_length = 0
+                separator_length = 0
 
-            current_part = []
-            current_length = 0
-
-        current_part.append(line)
-        current_length += line_length
+            current_part.append(fragment)
+            current_length += separator_length + len(fragment)
 
     if current_part:
         parts.append("\n".join(current_part))

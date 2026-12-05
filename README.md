@@ -988,3 +988,10 @@ provider retry policy is unchanged; other HTTP errors are not retried by this
 new path. Successful replies still undergo strict Pydantic and semantic checks.
 The existing generator uses the same renamed retry-log helper and delay constant;
 its behavior is unchanged. No raw provider reply is logged or added to the prompt.
+
+### Telegram message splitting
+
+Long itinerary lines are split into bounded message fragments instead of bypassing
+the 3,800-character chunk limit. Ordinary lines retain line-boundary splitting;
+nonpositive limits are rejected. Transport-independent tests cover long Latin,
+Japanese and emoji text. Deploy this change by rebuilding the bot only.
